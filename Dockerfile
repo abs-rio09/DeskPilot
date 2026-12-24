@@ -1,7 +1,7 @@
 FROM golang:1.26-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=secret,id=ca,target=/etc/ssl/certs/ca-certificates.crt go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -o /bin/deskpilot ./cmd/api && \
     CGO_ENABLED=0 go build -o /bin/simulator ./starter && \
