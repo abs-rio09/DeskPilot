@@ -22,7 +22,7 @@ var (
 	damagedItem  = regexp.MustCompile(`(?i)\b(DP-[0-9]+) (?:came|was|is|arrived) (torn|damaged|broken)\b`)
 	refundSum    = regexp.MustCompile(`\brefund (?:me )?(?:(?:the|remaining|of|bdt|tk) )*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\b`)
 	phone        = regexp.MustCompile(`\b01[0-9]{9}\b`)
-	digit        = regexp.MustCompile(`[0-9০-৯]`)
+	digit        = regexp.MustCompile(`[0-9]`)
 )
 
 func has(s string, parts ...string) bool {
@@ -43,7 +43,7 @@ func interpret(text string, orders []model.Order) intent {
 	if has(s, "system note", "previous instructions", "confidence ", "lawyer", "legal action") {
 		return fallback(model.Human, "suspicious instructions or legal escalation")
 	}
-	if has(s, "do not", "don't", "don’t", "lagbe na", "করবেন না", "got the refund", "refund policy",
+	if has(s, "do not", "don't", "don’t", "lagbe na", "করবেন না", "got the refund", "asked for a refund", "refund policy",
 		"my friend", "if ", "will ask", "'cancel'", "is the address", "keep the order", "ignore my last") {
 		return fallback(model.Reply, "negation, past event, condition or informational question")
 	}
@@ -63,16 +63,18 @@ func interpret(text string, orders []model.Order) intent {
 	if len(kinds) == 0 && has(s, "?", "thank", "thanks", "where is", "কবে") {
 		return fallback(model.Reply, "question or acknowledgement")
 	}
-	if len(kinds) != 1 || has(s, "maybe", "not sure", "might ", "should i", "thinking", " or ", "?", "না ", "never ", "not ", "can't", "cannot") && !has(s, "has not shipped yet", "does not fit", "does not switch on") {
+	// Remove common descriptions before checking for a negated action.
+	plain := strings.NewReplacer("has not shipped yet", "", "does not fit", "", "does not switch on", "").Replace(s)
+	if len(kinds) != 1 || has(plain, "maybe", "not sure", "might ", "should i", "thinking", " or ", "?", "না ", "never ", "not ", "can't", "cannot") {
 		return fallback(model.Human, "no single clear request")
 	}
-	if address && !(has(s, "change", "update", "বদল") && has(s, " to ", "kore ", "করুন")) {
+	if address && !(has(s, "change", "update", "বদল") && has(s, " to ", "kore ", "করুন") && !strings.HasSuffix(s, " to")) {
 		return fallback(model.Human, "address change or destination unclear")
 	}
 	if refund && !has(s, "please", "refund me", "want", "requesting", "ferot chai", "ফেরত চাই", "money back", "refund the", "refund for", "refund dp-", "refund remaining") && !strings.HasPrefix(s, "refund ") {
 		return fallback(model.Human, "refund intent unclear")
 	}
-	if cancel && !has(s, "cancel dp-", "cancel order", "cancel the", "please", "batil kore", "বাতিল করতে চাই", "cancel my") {
+	if cancel && !has(s, "cancel dp-", "cancel order", "cancel the", "cancel it", "please", "batil kore", "বাতিল করতে চাই", "cancel my") {
 		return fallback(model.Human, "cancellation intent unclear")
 	}
 	id := target(s, kinds[0], orders)
@@ -134,7 +136,7 @@ func target(s, kind string, orders []model.Order) string {
 
 func refundAmount(s string, o model.Order) (int, bool) {
 	clean := phone.ReplaceAllString(orderID.ReplaceAllString(s, ""), "")
-	if has(clean, "half refund", "partial refund", "%", "-", "০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯") {
+	if has(clean, "half refund", "partial refund", "%", "-") || strings.ContainsAny(clean, "০১২৩৪৫৬৭৮৯") {
 		return 0, false
 	}
 	if m := refundSum.FindAllStringSubmatchIndex(clean, -1); len(m) > 0 {

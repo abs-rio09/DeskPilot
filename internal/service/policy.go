@@ -20,13 +20,13 @@ func stop(t *model.Ticket, status, reason string) {
 func evaluate(t *model.Ticket, orders []model.Order, history []model.Ticket, now time.Time) {
 	in := interpret(t.Text, orders)
 	d := t.Suggestion
-	t.Checks = append(t.Checks, in.reason)
-	switch in.action.Kind {
-	case model.Human:
+	if in.action.Kind == model.Human {
 		stop(t, model.Review, in.reason)
 		return
-	case model.Reply:
-		if d != nil && d.Kind != model.Reply {
+	}
+	t.Checks = append(t.Checks, in.reason)
+	if in.action.Kind == model.Reply {
+		if d == nil || d.Kind != model.Reply {
 			stop(t, model.Blocked, "no current request for an order change")
 		} else {
 			stop(t, model.Completed, "reply without changing an order")

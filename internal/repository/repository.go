@@ -13,23 +13,45 @@ import (
 	_ "github.com/lib/pq"
 )
 
-type Store struct{ db *sql.DB }
+type Store struct {
+	db    *sql.DB
+	owner *sql.Conn
+}
 
 func Open(ctx context.Context, url string, orders []model.Order) (*Store, error) {
 	db, err := sql.Open("postgres", url)
 	if err != nil {
 		return nil, err
 	}
-	s := &Store{db}
 	db.SetMaxOpenConns(20)
-	if err := s.init(ctx, orders); err != nil {
+	// Hold a dedicated session for the lifetime of this queue. A second API
+	// must not reset live processing claims or double the model concurrency.
+	conn, err := db.Conn(ctx)
+	if err != nil {
 		db.Close()
+		return nil, err
+	}
+	s := &Store{db: db, owner: conn}
+	var acquired bool
+	err = conn.QueryRowContext(ctx, "SELECT pg_try_advisory_lock(hashtext(current_schema()),hashtext('deskpilot'))").Scan(&acquired)
+	if err != nil || !acquired {
+		s.Close()
+		if err != nil {
+			return nil, err
+		}
+		return nil, errors.New("another API owns this queue")
+	}
+	if err := s.init(ctx, orders); err != nil {
+		s.Close()
 		return nil, err
 	}
 	return s, nil
 }
 
-func (s *Store) Close() { s.db.Close() }
+func (s *Store) Close() {
+	s.owner.Close()
+	s.db.Close()
+}
 
 func (s *Store) init(ctx context.Context, orders []model.Order) error {
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -117,6 +139,12 @@ func (s *Store) Claim(ctx context.Context) (model.Ticket, error) {
 	       AND p.seq<m.seq AND p.status IN ('queued','processing','executing'))
 	   ORDER BY m.seq LIMIT 1 FOR UPDATE SKIP LOCKED)
 	 RETURNING `+fields))
+}
+
+// Requeue is safe only before a shop reservation was committed.
+func (s *Store) Requeue(ctx context.Context, id string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE messages SET status='queued' WHERE id=$1 AND status='processing'", id)
+	return err
 }
 
 func (s *Store) Record(ctx context.Context, id string, c model.Call) error {

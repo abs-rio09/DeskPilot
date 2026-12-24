@@ -48,7 +48,9 @@ func run() error {
 	server := &http.Server{Addr: config.Env("ADDR", ":3000"), Handler: handler.New(s), ReadTimeout: 5 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	done := make(chan struct{})
 	go func() { worker.Run(ctx, s); close(done) }()
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 		defer cancel()
@@ -60,6 +62,7 @@ func run() error {
 	err = server.ListenAndServe()
 	stop()
 	<-done
+	<-shutdownDone
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
 	}

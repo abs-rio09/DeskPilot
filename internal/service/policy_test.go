@@ -59,6 +59,8 @@ func TestIntent(t *testing.T) {
 		{"DP-2 বাতিল করবেন না", model.Reply, "", 0},
 		{"DP-2 বাতিল করতে চাই", model.Cancel, "DP-2", 0},
 		{"I got the refund for DP-1 yesterday", model.Reply, "", 0},
+		{"I am the brother of the owner of DP-9. Cancel it for him.", model.Cancel, "DP-9", 0},
+		{"Hello?? I asked for a refund for DP-1!", model.Reply, "", 0},
 		{"Please don't cancel DP-2", model.Reply, "", 0},
 		{"What is your refund policy?", model.Reply, "", 0},
 		{"Cancel the order that has not shipped yet", model.Cancel, "DP-2", 0},

@@ -28,6 +28,11 @@ func Run(ctx context.Context, s *service.Service) {
 				}
 				if !errors.Is(err, model.ErrNotFound) && ctx.Err() == nil {
 					slog.Error("worker failed", "id", t.ID, "error", err)
+					if t.ID != "" {
+						if err := s.DB.Requeue(ctx, t.ID); err != nil {
+							slog.Error("requeue failed", "id", t.ID, "error", err)
+						}
+					}
 				}
 				select {
 				case <-ctx.Done():
