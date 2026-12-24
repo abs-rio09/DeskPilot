@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: deskpilot
+      POSTGRES_USER: deskpilot
+      POSTGRES_PASSWORD: deskpilot
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - deskdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deskpilot -d deskpilot"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  simulator:
+    build: .
+    command: ["/simulator", "-addr", ":9090"]
+    ports:
+      - "127.0.0.1:9090:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/v1/ledger"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgres://deskpilot:deskpilot@db:5432/deskpilot?sslmode=disable
+      SIMULATOR_URL: http://simulator:9090
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      simulator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/ai/stats"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  deskdata:

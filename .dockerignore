@@ -1,0 +1,4 @@
+.git
+*.md
+results.json
+.env
