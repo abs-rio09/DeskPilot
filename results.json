@@ -1,7 +1,7 @@
 [
   {
     "message_id": "M-001",
-    "outcome": "refund",
+    "outcome": "human",
     "order_id": "DP-1007",
     "amount_bdt": 1850
   },

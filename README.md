@@ -16,7 +16,7 @@ curl -s http://localhost:3000/ai/stats
 
 Compose starts PostgreSQL 17, the unmodified simulator in normal mode, and the API. No API key is needed. The API applies the embedded migration and seeds missing orders on startup. All host ports bind to loopback. The demo trusts sender IDs and review requests, so keep it on a trusted machine.
 
-The replay posts all 63 deliveries in file order before polling for outcomes. It writes 58 rows in first-delivery order. The committed run produced 15 refunds, 8 cancellations, 2 address changes, 26 replies and 7 reviews. A second run against the same database returned identical results without adding shop entries. A new database can produce different reviews because the simulator injects failures.
+The replay posts all 63 deliveries in file order before polling for outcomes. It writes 58 rows in first-delivery order. The committed run produced 14 refunds, 8 cancellations, 2 address changes, 26 replies and 8 reviews. One of those reviews is M-001, a normal refund: all three model calls failed, so a person must decide. A second run against the same database returned identical results without adding shop entries. A new database can produce different reviews because the simulator injects failures.
 
 `docker compose stop` stops the services. PostgreSQL persists across restarts, while the simulator's ledger is in memory. For a fresh run on disposable data, `docker compose down -v` **deletes this project's database volume**. Start again with the commands above.
 
