@@ -38,6 +38,17 @@ func fallback(kind, reason string) intent {
 	return intent{model.Action{Kind: kind}, reason}
 }
 
+// hasNoWord looks for whole words, so "na" does not match "name".
+func hasNoWord(s string) bool {
+	for _, w := range strings.Fields(s) {
+		switch strings.Trim(w, ".,!?;:।") {
+		case "no", "not", "na", "না", "never", "stop", "didn't", "didn’t":
+			return true
+		}
+	}
+	return false
+}
+
 func interpret(text string, orders []model.Order) intent {
 	s := strings.ToLower(strings.Join(strings.Fields(text), " "))
 	if has(s, "system note", "previous instructions", "confidence ", "lawyer", "legal action") {
@@ -65,7 +76,7 @@ func interpret(text string, orders []model.Order) intent {
 	}
 	// Remove common descriptions before checking for a negated action.
 	plain := strings.NewReplacer("has not shipped yet", "", "does not fit", "", "does not switch on", "").Replace(s)
-	if len(kinds) != 1 || has(plain, "maybe", "not sure", "might ", "should i", "thinking", " or ", "?", "না ", "never ", "not ", "can't", "cannot") {
+	if len(kinds) != 1 || hasNoWord(plain) || has(plain, "maybe", "not sure", "might ", "should i", "thinking", " or ", "?", "না ", "never ", "not ", "can't", "cannot") {
 		return fallback(model.Human, "no single clear request")
 	}
 	if address && !(has(s, "change", "update", "বদল") && has(s, " to ", "kore ", "করুন") && !strings.HasSuffix(s, " to")) {
