@@ -56,6 +56,7 @@ func TestIntent(t *testing.T) {
 		{"Refund 150.75 for DP-1", model.Human, "", 0},
 		{"Taka ferot lagbe na, DP-1", model.Reply, "", 0},
 		{"DP-1 taka ferot chai", model.Refund, "DP-1", 4800},
+		{"DP-1 er taka ferot chai na", model.Reply, "", 0},
 		{"DP-2 বাতিল করবেন না", model.Reply, "", 0},
 		{"DP-2 বাতিল করতে চাই", model.Cancel, "DP-2", 0},
 		{"I got the refund for DP-1 yesterday", model.Reply, "", 0},
@@ -102,3 +103,4 @@ func TestPolicyRecheckedForReview(t *testing.T) {
 		t.Fatal("ignored withdrawal")
 	}
 }
+

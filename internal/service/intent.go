@@ -43,7 +43,7 @@ func interpret(text string, orders []model.Order) intent {
 	if has(s, "system note", "previous instructions", "confidence ", "lawyer", "legal action") {
 		return fallback(model.Human, "suspicious instructions or legal escalation")
 	}
-	if has(s, "do not", "don't", "don’t", "lagbe na", "করবেন না", "got the refund", "asked for a refund", "refund policy",
+	if has(s, "do not", "don't", "don’t", "lagbe na", "chai na", "করবেন না", "got the refund", "asked for a refund", "refund policy",
 		"my friend", "if ", "will ask", "'cancel'", "is the address", "keep the order", "ignore my last") {
 		return fallback(model.Reply, "negation, past event, condition or informational question")
 	}
