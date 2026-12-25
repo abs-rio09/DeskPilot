@@ -10,73 +10,11 @@ The AI only suggests. Go code makes the final decision.
 
 The API saves each message and answers at once. Five background workers process the messages, so a slow model never blocks a request.
 
-```mermaid
-flowchart TB
-    client["Clients<br/>message sender, replay command, support reviewer"]
-
-    subgraph api["DeskPilot API (one Go process)"]
-        handler["handler<br/>HTTP endpoints"]
-        worker["worker<br/>5 workers"]
-        service["service<br/>intent and policy rules"]
-        repository["repository<br/>queue and order reservations"]
-        aiClient["ai<br/>model client"]
-        shopClient["shop<br/>shop client"]
-    end
-
-    db[("PostgreSQL")]
-
-    subgraph sim["Simulator (starter kit, unmodified)"]
-        model["AI model<br/>/v1/decide"]
-        shop["Shop<br/>/v1/execute and /v1/ledger"]
-    end
-
-    client -->|"send, view, approve or reject"| handler
-    handler -->|"save and read"| repository
-    handler -->|"review"| service
-    worker -->|"claim next message"| repository
-    worker -->|"process"| service
-    service --> repository
-    service --> aiClient
-    service --> shopClient
-    repository --> db
-    aiClient --> model
-    shopClient --> shop
-```
+![Architecture: clients call the DeskPilot API, which uses PostgreSQL, the AI model and the shop](docs/architecture.png)
 
 ## Use cases
 
-```mermaid
-flowchart LR
-    customer(["Customer<br/>(through a client)"])
-    reviewer(["Support reviewer"])
-    operator(["Operator"])
-
-    subgraph system["DeskPilot"]
-        send(("Send a<br/>message"))
-        view(("View messages<br/>and results"))
-        approve(("Approve a<br/>message"))
-        reject(("Reject a<br/>message"))
-        stats(("Check AI<br/>statistics"))
-        suggest(("Get AI<br/>suggestion"))
-        policy(("Check<br/>policy"))
-        act(("Refund, cancel or<br/>change address"))
-    end
-
-    model(["AI model"])
-    shop(["Shop"])
-
-    customer --- send
-    reviewer --- view
-    reviewer --- approve
-    reviewer --- reject
-    operator --- stats
-    send -.->|"includes"| suggest
-    send -.->|"includes"| policy
-    approve -.->|"includes"| policy
-    policy -.->|"if allowed"| act
-    suggest --- model
-    act --- shop
-```
+![Use cases for the customer, the support team, the AI model and the shop](docs/use-case.png)
 
 ## Policy rules
 
